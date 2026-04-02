@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>☁️ AWS Notes App</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #333; }
+    header { background: #232f3e; color: white; padding: 1.2rem 2rem; display: flex; align-items: center; gap: 12px; }
+    header h1 { font-size: 1.4rem; }
+    .badge { background: #ff9900; color: #232f3e; border-radius: 4px; padding: 2px 8px; font-size: 0.75rem; font-weight: bold; }
+    .container { max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+    .card { background: white; border-radius: 10px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 1.5rem; }
+    h2 { font-size: 1.1rem; margin-bottom: 1rem; color: #232f3e; }
+    input, textarea { width: 100%; padding: 0.65rem 0.9rem; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; margin-bottom: 0.75rem; }
+    textarea { height: 90px; resize: vertical; }
+    button { background: #ff9900; color: #232f3e; border: none; padding: 0.65rem 1.4rem; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.9rem; }
+    button:hover { background: #e68a00; }
+    .btn-danger { background: #e53e3e; color: white; }
+    .btn-danger:hover { background: #c53030; }
+    .btn-sm { padding: 0.3rem 0.75rem; font-size: 0.8rem; margin-left: 6px; }
+    .note-item { border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem 1.2rem; margin-bottom: 0.8rem; }
+    .note-item h3 { font-size: 1rem; margin-bottom: 0.3rem; color: #232f3e; }
+    .note-item p { font-size: 0.875rem; color: #555; }
+    .note-item img { max-width: 160px; border-radius: 6px; margin-top: 0.6rem; }
+    .note-meta { font-size: 0.75rem; color: #999; margin-top: 0.4rem; display: flex; align-items: center; gap: 8px; }
+    .empty { text-align: center; color: #aaa; padding: 2rem; }
+    .arch-section { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .arch-box { flex: 1; min-width: 140px; border: 2px solid #ff9900; border-radius: 8px; padding: 0.8rem; text-align: center; }
+    .arch-box .icon { font-size: 1.8rem; }
+    .arch-box .label { font-size: 0.8rem; font-weight: bold; margin-top: 4px; color: #232f3e; }
+    .arch-box .sublabel { font-size: 0.7rem; color: #777; }
+    .arrow { display: flex; align-items: center; font-size: 1.4rem; color: #ff9900; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:1.6rem">☁️</span>
+  <h1>AWS Notes App</h1>
+  <span class="badge">EC2 + RDS + S3</span>
+</header>
+
+<div class="container">
+
+  <!-- Architecture Overview -->
+  <div class="card">
+    <h2>🏗️ Architecture</h2>
+    <div class="arch-section">
+      <div class="arch-box">
+        <div class="icon">🌐</div>
+        <div class="label">EC2</div>
+        <div class="sublabel">Node.js Server</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="arch-box">
+        <div class="icon">🗄️</div>
+        <div class="label">RDS</div>
+        <div class="sublabel">MySQL Database</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="arch-box">
+        <div class="icon">🪣</div>
+        <div class="label">S3</div>
+        <div class="sublabel">Image Storage</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Note Form -->
+  <div class="card">
+    <h2>📝 Create a Note</h2>
+    <input type="text" id="noteTitle" placeholder="Note title..." />
+    <textarea id="noteContent" placeholder="Write your note here..."></textarea>
+    <button onclick="createNote()">➕ Add Note</button>
+  </div>
+
+  <!-- Notes List -->
+  <div class="card">
+    <h2>📋 Your Notes</h2>
+    <div id="notesList"><div class="empty">Loading notes...</div></div>
+  </div>
+
+</div>
+
+<script>
+  const API = "/api/notes";
+
+  async function loadNotes() {
+    const res = await fetch(API);
+    const notes = await res.json();
+    const list = document.getElementById("notesList");
+    if (!notes.length) { list.innerHTML = '<div class="empty">No notes yet. Create one above!</div>'; return; }
+    list.innerHTML = notes.map(n => `
+      <div class="note-item" id="note-${n.id}">
+        <h3>${escHtml(n.title)}</h3>
+        <p>${escHtml(n.content)}</p>
+        ${n.image_url ? `<img src="${n.image_url}" alt="note image" />` : ""}
+        <div class="note-meta">
+          <span>🕐 ${new Date(n.created_at).toLocaleString()}</span>
+          <label style="cursor:pointer;font-size:0.75rem;color:#ff9900;">
+            📷 Upload Image
+            <input type="file" accept="image/*" style="display:none" onchange="uploadImage(${n.id}, this)" />
+          </label>
+          <button class="btn-danger btn-sm" onclick="deleteNote(${n.id})">🗑 Delete</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function createNote() {
+    const title = document.getElementById("noteTitle").value.trim();
+    const content = document.getElementById("noteContent").value.trim();
+    if (!title || !content) return alert("Please fill in both title and content.");
+    await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, content }) });
+    document.getElementById("noteTitle").value = "";
+    document.getElementById("noteContent").value = "";
+    loadNotes();
+  }
+
+  async function deleteNote(id) {
+    if (!confirm("Delete this note?")) return;
+    await fetch(`${API}/${id}`, { method: "DELETE" });
+    loadNotes();
+  }
+
+  async function uploadImage(id, input) {
+    const file = input.files[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("image", file);
+    await fetch(`${API}/${id}/image`, { method: "POST", body: formData });
+    loadNotes();
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  loadNotes();
+</script>
+</body>
+</html>

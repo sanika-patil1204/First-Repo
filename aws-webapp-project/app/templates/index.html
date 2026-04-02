@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AWS Web App</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #333; }
+    header { background: #232f3e; color: #ff9900; padding: 20px 40px; font-size: 1.5rem; font-weight: bold; }
+    main { max-width: 800px; margin: 40px auto; padding: 0 20px; }
+    .card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    h2 { margin-bottom: 16px; color: #232f3e; }
+    input, textarea { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+    button { background: #ff9900; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    button:hover { background: #e68a00; }
+    .note { background: #f9f9f9; padding: 12px; border-radius: 8px; margin-top: 10px; border-left: 4px solid #ff9900; }
+    .note h4 { margin-bottom: 4px; }
+    .badge { display: inline-block; background: #232f3e; color: #ff9900; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <header>☁️ AWS Web App — EC2 + RDS + S3</header>
+  <main>
+
+    <!-- NOTES (RDS) -->
+    <div class="card">
+      <span class="badge">Amazon RDS (MySQL)</span>
+      <h2>📝 Notes</h2>
+      <input id="noteTitle" placeholder="Title" />
+      <textarea id="noteContent" rows="3" placeholder="Write your note..."></textarea>
+      <button onclick="addNote()">Save Note</button>
+      <div id="notesList"></div>
+    </div>
+
+    <!-- FILE UPLOAD (S3) -->
+    <div class="card">
+      <span class="badge">Amazon S3</span>
+      <h2>📁 File Upload</h2>
+      <input type="file" id="fileInput" />
+      <button onclick="uploadFile()">Upload to S3</button>
+      <p id="uploadResult" style="margin-top:10px; color: green;"></p>
+    </div>
+
+  </main>
+
+  <script>
+    async function loadNotes() {
+      const res = await fetch('/notes');
+      const notes = await res.json();
+      document.getElementById('notesList').innerHTML = notes.map(n => `
+        <div class="note"><h4>${n.title}</h4><p>${n.content}</p></div>
+      `).join('');
+    }
+
+    async function addNote() {
+      const title = document.getElementById('noteTitle').value;
+      const content = document.getElementById('noteContent').value;
+      await fetch('/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content })
+      });
+      document.getElementById('noteTitle').value = '';
+      document.getElementById('noteContent').value = '';
+      loadNotes();
+    }
+
+    async function uploadFile() {
+      const file = document.getElementById('fileInput').files[0];
+      if (!file) return alert('Pick a file first!');
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/upload', { method: 'POST', body: form });
+      const data = await res.json();
+      document.getElementById('uploadResult').textContent =
+        data.url ? `✅ Uploaded: ${data.url}` : data.error;
+    }
+
+    loadNotes();
+  </script>
+</body>
+</html>

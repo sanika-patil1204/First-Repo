@@ -1,0 +1,23 @@
+{
+  "name": "aws-webapp-project",
+  "version": "1.0.0",
+  "description": "Beginner AWS web app using EC2, RDS, and S3",
+  "main": "app/index.js",
+  "scripts": {
+    "start": "node app/index.js",
+    "dev": "nodemon app/index.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.540.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "mysql2": "^3.9.7",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  },
+  "keywords": ["aws", "ec2", "rds", "s3", "nodejs", "beginner"],
+  "license": "MIT"
+}
